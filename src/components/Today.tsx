@@ -1,7 +1,8 @@
-import { flashcards } from '../data/flashcards';
+import { flashcards } from '../dev/dataset';
 import { GROUPS } from '../data/groups';
 import type { Category, Progress } from '../types';
-import { currentStreak, dayKey, lastSevenDays, type Stats } from '../utils/stats';
+import { currentStreak, dayKey, lastSevenDays } from '../utils/stats';
+import type { Stats } from '../utils/stats';
 import { Icon } from './Icons';
 
 export function GoalRing({ value, goal, size = 148 }: { value: number; goal: number; size?: number }) {
@@ -48,14 +49,18 @@ const MONOGRAMS: Partial<Record<Category, string>> = {
 };
 
 function monogram(category: Category) {
-  if (MONOGRAMS[category]) return MONOGRAMS[category];
-  const words = category.replace(/[^A-Za-z ]/g, ' ').split(/\s+/).filter(Boolean);
+  if (MONOGRAMS[category]) {
+    return MONOGRAMS[category];
+  }
+  const words = category.replaceAll(/[^A-Za-z ]/g, ' ').split(/\s+/).filter(Boolean);
   return words.length > 1 ? (words[0][0] + words[1][0]).toUpperCase() : category.slice(0, 2);
 }
 
 function greeting() {
   const hour = new Date().getHours();
-  if (hour < 12) return 'Good morning';
+  if (hour < 12) {
+    return 'Good morning';
+  }
   return hour < 18 ? 'Good afternoon' : 'Good evening';
 }
 
@@ -98,7 +103,7 @@ export function Today({ stats, progress, dueCount, newCount, sessionSize, onStar
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3 sm:justify-start">
             {sessionSize > 0 && (
               <button type="button" onClick={onStart} className="btn-primary">
-                {left === 0 ? `Review ${sessionSize} more` : `Start review: ${sessionSize} cards`}
+                {left === 0 ? `Review ${sessionSize} more` : `Start review: ${sessionSize} ${sessionSize === 1 ? 'card' : 'cards'}`}
               </button>
             )}
             <label className="inline-flex items-center gap-2 text-[14px] text-muted">
@@ -141,6 +146,7 @@ export function Today({ stats, progress, dueCount, newCount, sessionSize, onStar
           <div className="mt-3 flex h-[76px] items-end gap-2">
             {week.map((d) => (
               <div key={d.key} className="flex h-full flex-1 flex-col items-center justify-end gap-1" title={`${d.name}: ${d.count} cards`}>
+                <span className="sr-only">{`${d.name}: ${d.count} cards`}</span>
                 <div
                   className={`w-full max-w-7 rounded-t ${d.count > 0 ? 'bg-accent' : 'bg-sunken'}`}
                   style={{ height: d.count > 0 ? `${Math.max((d.count / weekMax) * 52, 6)}px` : '4px' }}

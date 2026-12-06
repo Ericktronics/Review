@@ -26,12 +26,12 @@ const BrowseRow = memo(function BrowseRow({ card, status, showCategory, onToggle
           name="chevronRight"
           className={`mt-1 h-3.5 w-3.5 text-muted transition-transform duration-150 ${open ? 'rotate-90' : ''}`}
         />
-        <span className={`min-w-0 flex-1 break-words text-[15px] leading-snug text-ink ${open ? 'font-semibold' : ''}`}>
+        <span className={`min-w-0 flex-1 break-words text-[15px] leading-snug text-ink ${open ? 'font-semibold' : 'line-clamp-2'}`}>
           {renderInline(card.question)}
         </span>
         {status && (
           <span className={`mt-0.5 ${status === 'known' ? 'text-known' : 'text-again'}`} title={status === 'known' ? 'Known' : 'Review again'}>
-            {status === 'known' ? <Icon name="check" className="h-3.5 w-3.5" /> : <span className="whitespace-nowrap text-[12px]">Review</span>}
+            {status === 'known' ? <><Icon name="check" className="h-3.5 w-3.5" /><span className="sr-only">Known</span></> : <span className="whitespace-nowrap text-[12px]">Review</span>}
           </span>
         )}
         {showCategory && (
@@ -56,7 +56,7 @@ const BrowseRow = memo(function BrowseRow({ card, status, showCategory, onToggle
 });
 
 interface Props {
-  cards: Flashcard[];
+  cards: Array<Flashcard>;
   progress: Record<string, CardStatus>;
   showCategory: boolean;
   onToggleKnown: (id: string) => void;

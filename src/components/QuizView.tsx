@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import type { CardStatus, Flashcard, Progress } from '../types';
 import { renderInline } from '../utils/markdown';
 import { Answer, CardMeta } from './CardParts';
@@ -7,7 +8,7 @@ import { GoalRing } from './Today';
 
 interface Props {
   /** The session is fixed at mount, so grading a card never reshuffles the deck under the user. */
-  cards: Flashcard[];
+  cards: Array<Flashcard>;
   progress: Progress;
   onGrade: (id: string, status: CardStatus) => void;
   showCategory: boolean;
@@ -16,6 +17,8 @@ interface Props {
   today: number;
   goal: number;
   streak: number;
+  /** Single-key shortcuts (Space, 1, 2); the arrow keys always work. */
+  shortcuts: boolean;
   onExit: () => void;
 }
 
@@ -24,7 +27,7 @@ const stepButton =
   'inline-flex h-11 w-11 items-center justify-center rounded-xl bg-raised text-body shadow-soft transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-40';
 const CONFETTI = ['bg-accent', 'bg-gold', 'bg-streak', 'bg-again'];
 
-export function QuizView({ cards: initialCards, progress, onGrade, showCategory, empty, today, goal, streak, onExit }: Props) {
+export function QuizView({ cards: initialCards, progress, onGrade, showCategory, empty, today, goal, streak, shortcuts, onExit }: Props) {
   const [cards, setCards] = useState(initialCards);
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
@@ -32,6 +35,8 @@ export function QuizView({ cards: initialCards, progress, onGrade, showCategory,
   const [graded, setGraded] = useState<Progress>({});
   const [run, setRun] = useState(0);
   const [startedAt] = useState(today);
+
+  const answerRef = useRef<HTMLDivElement>(null);
 
   const card = cards[index];
 
@@ -46,14 +51,16 @@ export function QuizView({ cards: initialCards, progress, onGrade, showCategory,
   }, [cards.length]);
 
   const grade = useCallback((status: CardStatus) => {
-    if (!card) return;
+    if (!card) {
+      return;
+    }
     onGrade(card.id, status);
     setGraded((g) => ({ ...g, [card.id]: status }));
     setRun((r) => (status === 'known' ? r + 1 : 0));
     goTo(index + 1);
   }, [card, index, goTo, onGrade]);
 
-  function restart(deck: Flashcard[]) {
+  function restart(deck: Array<Flashcard>) {
     setCards(deck);
     setIndex(0);
     setRevealed(false);
@@ -64,14 +71,24 @@ export function QuizView({ cards: initialCards, progress, onGrade, showCategory,
 
   // ←/→ navigate, Space reveals or hides, 1/2 grade a revealed card
   useEffect(() => {
-    if (finished) return;
+    if (finished) {
+      return;
+    }
 
     function handleKeyDown(e: KeyboardEvent) {
-      const target = e.target as HTMLElement;
-      if (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.isContentEditable) return;
+      if (document.activeElement?.closest('input, select, [contenteditable]:not([contenteditable="false"])')) {
+        return;
+      }
+
+      if (!shortcuts && (e.code === 'Space' || e.key === '1' || e.key === '2')) {
+        return;
+      }
 
       if (e.code === 'Space') {
-        if (target.tagName === 'BUTTON') return; // let the focused button handle it
+        // let the focused button handle it
+        if (document.activeElement?.tagName === 'BUTTON') {
+          return;
+        }
         e.preventDefault();
         setRevealed((r) => !r);
       } else if (e.key === 'ArrowRight') {
@@ -89,7 +106,14 @@ export function QuizView({ cards: initialCards, progress, onGrade, showCategory,
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [finished, index, revealed, goTo, grade]);
+  }, [finished, index, revealed, shortcuts, goTo, grade]);
+
+  // The Show answer button unmounts when the answer appears, so hand focus to the answer
+  useEffect(() => {
+    if (revealed) {
+      answerRef.current?.focus({ preventScroll: true });
+    }
+  }, [revealed]);
 
   if (finished) {
     const missed = cards.filter((c) => graded[c.id] === 'again');
@@ -139,7 +163,9 @@ export function QuizView({ cards: initialCards, progress, onGrade, showCategory,
     );
   }
 
-  if (!card) return <>{empty}</>;
+  if (!card) {
+    return <>{empty}</>;
+  }
 
   const status = progress[card.id];
 
@@ -175,7 +201,7 @@ export function QuizView({ cards: initialCards, progress, onGrade, showCategory,
           </div>
         </div>
         {revealed && (
-          <div className="animate-pop border-t-2 border-again/60 px-5 py-6 sm:px-8 sm:py-7">
+          <div ref={answerRef} role="region" aria-label="Answer" tabIndex={-1} className="animate-pop border-t-2 border-again/60 px-5 py-6 sm:px-8 sm:py-7">
             <Answer card={card} />
           </div>
         )}
@@ -192,16 +218,19 @@ export function QuizView({ cards: initialCards, progress, onGrade, showCategory,
         <div className="ml-auto flex items-center gap-2">
           {revealed ? (
             <>
-              <button type="button" onClick={() => grade('again')} className="btn-secondary !text-again">
-                Review again<kbd className={hint}>1</kbd>
+              <button type="button" onClick={() => grade('again')} aria-keyshortcuts={shortcuts ? '1' : undefined} className="btn-secondary !text-again">
+                Review again
+                {shortcuts && <kbd aria-hidden="true" className={hint}>1</kbd>}
               </button>
-              <button type="button" onClick={() => grade('known')} className="btn-primary">
-                Got it<kbd className={hint}>2</kbd>
+              <button type="button" onClick={() => grade('known')} aria-keyshortcuts={shortcuts ? '2' : undefined} className="btn-primary">
+                Got it
+                {shortcuts && <kbd aria-hidden="true" className={hint}>2</kbd>}
               </button>
             </>
           ) : (
-            <button type="button" onClick={() => setRevealed(true)} className="btn-primary">
-              Show answer<kbd className={hint}>Space</kbd>
+            <button type="button" onClick={() => setRevealed(true)} aria-keyshortcuts={shortcuts ? 'Space' : undefined} className="btn-primary">
+              Show answer
+                {shortcuts && <kbd aria-hidden="true" className={hint}>Space</kbd>}
             </button>
           )}
         </div>

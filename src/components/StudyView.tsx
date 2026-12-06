@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from 'react';
+import { memo, useState } from 'react';
 import type { CardStatus, Flashcard } from '../types';
 import { renderInline } from '../utils/markdown';
 import { Answer, CardMeta, KnownToggle } from './CardParts';
@@ -15,7 +15,11 @@ const StudyRow = memo(function StudyRow({ card, status, showCategory, answersHid
   const [hidden, setHidden] = useState(answersHidden);
 
   // The toolbar's show/hide applies to every row; each row can still be flipped on its own after
-  useEffect(() => setHidden(answersHidden), [answersHidden]);
+  const [seenAnswersHidden, setSeenAnswersHidden] = useState(answersHidden);
+  if (seenAnswersHidden !== answersHidden) {
+    setSeenAnswersHidden(answersHidden);
+    setHidden(answersHidden);
+  }
 
   return (
     <article className="defer-offscreen mb-4 rounded-2xl bg-raised p-5 shadow-soft sm:p-7">
@@ -61,7 +65,7 @@ const StudyRow = memo(function StudyRow({ card, status, showCategory, answersHid
 });
 
 interface Props {
-  cards: Flashcard[];
+  cards: Array<Flashcard>;
   progress: Record<string, CardStatus>;
   showCategory: boolean;
   answersHidden: boolean;

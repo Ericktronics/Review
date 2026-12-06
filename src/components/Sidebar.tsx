@@ -1,9 +1,10 @@
+import { useEffect, useRef } from 'react';
 import { GROUPS } from '../data/groups';
 import type { Category, Progress } from '../types';
 import { Icon } from './Icons';
 
 interface Props {
-  categories: Category[];
+  categories: Array<Category>;
   /** null is "All topics"; undefined highlights nothing, for screens that are not topic-scoped. */
   selected: Category | null | undefined;
   counts: Record<string, number>;
@@ -13,6 +14,10 @@ interface Props {
   onSelect: (c: Category | null) => void;
   onHome: () => void;
   onResetProgress: () => void;
+  isDark: boolean;
+  onToggleTheme: () => void;
+  shortcuts: boolean;
+  onToggleShortcuts: () => void;
   isOpen: boolean;
   onClose: () => void;
 }
@@ -38,7 +43,7 @@ function NavItem({
 }
 
 function NavContent({
-  categories, selected, counts, knownCounts, total, progress, onSelect, onHome, onResetProgress, showClose, onClose,
+  categories, selected, counts, knownCounts, total, progress, onSelect, onHome, onResetProgress, isDark, onToggleTheme, shortcuts, onToggleShortcuts, showClose, onClose,
 }: Props & { showClose?: boolean }) {
   const grouped = new Set(GROUPS.flatMap((g) => g.categories));
   const ungrouped = categories.filter((c) => !grouped.has(c));
@@ -88,23 +93,54 @@ function NavContent({
         ))}
       </div>
 
-      {Object.keys(progress).length > 0 && (
-        <div className="flex-shrink-0 border-t px-3 py-2">
-          <button
-            type="button"
-            onClick={onResetProgress}
-            className="rounded px-1 py-1 text-[12px] text-muted hover:text-ink"
-          >
+      <div className="flex flex-shrink-0 flex-wrap items-center gap-x-4 border-t px-3 py-2">
+        <button type="button" onClick={onToggleTheme} className="rounded px-1 py-1 text-[12px] text-muted hover:text-ink sm:hidden">
+          {isDark ? 'Light mode' : 'Dark mode'}
+        </button>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={shortcuts}
+          onClick={onToggleShortcuts}
+          className="rounded px-1 py-1 text-[12px] text-muted hover:text-ink"
+        >
+          Keyboard shortcuts<span aria-hidden="true">: {shortcuts ? 'on' : 'off'}</span>
+        </button>
+        {Object.keys(progress).length > 0 && (
+          <button type="button" onClick={onResetProgress} className="rounded px-1 py-1 text-[12px] text-muted hover:text-ink">
             Reset progress
           </button>
-        </div>
-      )}
+        )}
+      </div>
     </>
   );
 }
 
 export function Sidebar(props: Props) {
   const { isOpen, onClose } = props;
+  const drawerRef = useRef<HTMLElement>(null);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+    const opener = document.querySelector<HTMLElement>(':focus');
+    drawerRef.current?.querySelector<HTMLElement>('button[aria-label="Close menu"]')?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onCloseRef.current();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      opener?.focus();
+    };
+  }, [isOpen]);
 
   return (
     <>
@@ -121,6 +157,7 @@ export function Sidebar(props: Props) {
         onClick={onClose}
       />
       <nav
+        ref={drawerRef}
         aria-label="Topics"
         {...(isOpen ? {} : { inert: '' })}
         className={`fixed left-0 top-0 z-30 flex h-[100dvh] w-72 max-w-[85vw] flex-col border-r bg-side transition-transform duration-200 lg:hidden ${

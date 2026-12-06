@@ -13,34 +13,13 @@
   --body: 66 72 102;
   --muted: 100 106 134;
   --line: 224 227 238;
-  --accent: 21 128 90;
+  --accent: 17 120 84;
   --accentdeep: 14 99 69;
   --onaccent: 255 255 255;
-  --again: 200 55 55;
-  --known: 21 128 90;
-  --streak: 214 90 10;
+  --again: 192 50 50;
+  --known: 17 120 84;
+  --streak: 184 70 4;
   --gold: 245 184 39;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    color-scheme: dark;
-    --canvas: 20 24 41;
-    --side: 16 20 35;
-    --raised: 29 34 56;
-    --sunken: 14 17 31;
-    --ink: 240 242 250;
-    --body: 200 205 222;
-    --muted: 150 156 182;
-    --line: 46 52 80;
-    --accent: 61 205 145;
-    --accentdeep: 34 150 104;
-    --onaccent: 6 40 28;
-    --again: 255 130 125;
-    --known: 61 205 145;
-    --streak: 255 156 72;
-    --gold: 255 205 90;
-  }
 }
 
 :root[data-theme='dark'] {
@@ -65,6 +44,8 @@
 @layer base {
   html {
     @apply bg-canvas;
+    scroll-padding-top: 4.5rem; /* keeps a focused control clear of the sticky header */
+    scroll-padding-bottom: 5.5rem; /* and of the quiz action bar */
     scrollbar-gutter: stable; /* reserves desktop scrollbar width so layout never shifts */
     -webkit-text-size-adjust: 100%;
   }

@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "lint": "oxlint ."
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^5.3.0",
@@ -16,12 +17,15 @@
     "react-dom": "^18.2.0"
   },
   "devDependencies": {
+    "@cloudflare/oxlint-config": "^0.2.0",
     "@types/react": "^18.2.0",
     "@types/react-dom": "^18.2.0",
     "@vitejs/plugin-react": "^4.2.1",
     "autoprefixer": "^10.5.1",
+    "oxlint": "^1.96.0",
     "postcss": "^8.5.15",
     "tailwindcss": "^3.4.19",
+    "tsrs": "^7.1.0-beta.tsrs2",
     "typescript": "^5.2.2",
     "vite": "^5.0.0"
   }

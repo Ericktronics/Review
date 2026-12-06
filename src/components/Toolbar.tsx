@@ -19,6 +19,7 @@ interface Props {
   onUnshuffle: () => void;
   answersHidden: boolean;
   onToggleAnswers: () => void;
+  shortcuts: boolean;
 }
 
 function Select<T extends string>({
@@ -26,7 +27,7 @@ function Select<T extends string>({
 }: {
   label: string;
   value: T;
-  options: { value: T; label: string; count?: number }[];
+  options: Array<{ value: T; label: string; count?: number }>;
   onChange: (v: T) => void;
 }) {
   return (
@@ -34,7 +35,12 @@ function Select<T extends string>({
       {label}
       <select
         value={value}
-        onChange={(e) => onChange(e.target.value as T)}
+        onChange={(e) => {
+          const next = options.find((o) => o.value === e.target.value);
+          if (next) {
+            onChange(next.value);
+          }
+        }}
         className="tnum h-full cursor-pointer appearance-none rounded-md bg-transparent pr-7 text-[13px] font-medium text-ink focus:outline-none"
       >
         {options.map((o) => (
@@ -53,21 +59,22 @@ const quietButton =
 
 export function Toolbar({
   view, query, onQueryChange, filters, counts, onFiltersChange,
-  shuffled, onShuffle, onUnshuffle, answersHidden, onToggleAnswers,
+  shuffled, onShuffle, onUnshuffle, answersHidden, onToggleAnswers, shortcuts,
 }: Props) {
   const searchRef = useRef<HTMLInputElement>(null);
 
   // "/" jumps to search, as it does in most developer tools
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
-      const target = e.target as HTMLElement;
-      if (e.key !== '/' || target.tagName === 'INPUT' || target.tagName === 'SELECT') return;
+      if (!shortcuts || e.key !== '/' || document.activeElement?.closest('input, select')) {
+        return;
+      }
       e.preventDefault();
       searchRef.current?.focus();
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [shortcuts]);
 
   return (
     <div className="flex flex-wrap items-center gap-2 px-4 pb-1 pt-4 sm:px-6 lg:px-8">

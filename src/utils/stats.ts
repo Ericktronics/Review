@@ -14,7 +14,7 @@ export const EMPTY_STATS: Stats = { days: {}, schedule: {}, goal: 20 };
 const INTERVALS = [1, 3, 7, 14, 30];
 
 export function dayKey(date = new Date()): string {
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
   return local.toISOString().slice(0, 10);
 }
 
@@ -40,7 +40,9 @@ export function recordGrade(stats: Stats, id: string, status: CardStatus): Stats
 /** Consecutive study days. Today not being done yet does not break it. */
 export function currentStreak(days: Stats['days']): number {
   let cursor = new Date();
-  if (!days[dayKey(cursor)]) cursor = addDays(cursor, -1);
+  if (!days[dayKey(cursor)]) {
+    cursor = addDays(cursor, -1);
+  }
   let streak = 0;
   while (days[dayKey(cursor)]) {
     streak++;

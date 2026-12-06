@@ -30,7 +30,7 @@ const NUMBERED = /^(\d+)[.)] /;
 
 export function renderAnswer(text: string): ReactNode {
   const lines = text.split('\n');
-  const nodes: ReactNode[] = [];
+  const nodes: Array<ReactNode> = [];
   let i = 0;
 
   while (i < lines.length) {
@@ -41,7 +41,7 @@ export function renderAnswer(text: string): ReactNode {
 
     // fenced code block
     if (line.trim().startsWith('```')) {
-      const code: string[] = [];
+      const code: Array<string> = [];
       i++;
       while (i < lines.length && !lines[i].trim().startsWith('```')) {
         code.push(lines[i]);
@@ -58,7 +58,7 @@ export function renderAnswer(text: string): ReactNode {
 
     // markdown table row
     if (line.trim().startsWith('|')) {
-      const tableLines: string[] = [];
+      const tableLines: Array<string> = [];
       while (i < lines.length && lines[i].trim().startsWith('|')) {
         tableLines.push(lines[i].trim());
         i++;
@@ -100,7 +100,7 @@ export function renderAnswer(text: string): ReactNode {
 
     // bullet list; items indented in the source stay indented
     if (line.trim().startsWith('- ')) {
-      const items: { text: string; nested: boolean }[] = [];
+      const items: Array<{ text: string; nested: boolean }> = [];
       while (i < lines.length && lines[i].trim().startsWith('- ')) {
         items.push({ text: lines[i].trim().slice(2), nested: /^\s{2,}/.test(lines[i]) });
         i++;
@@ -117,7 +117,7 @@ export function renderAnswer(text: string): ReactNode {
 
     // numbered list; keeps the source numbers so a list split by nested bullets carries on counting
     if (NUMBERED.test(line.trim())) {
-      const items: { n: number; text: string }[] = [];
+      const items: Array<{ n: number; text: string }> = [];
       while (i < lines.length) {
         const cur = lines[i].trim();
         const match = cur.match(NUMBERED);
@@ -127,7 +127,9 @@ export function renderAnswer(text: string): ReactNode {
         } else if (cur === '') {
           // look ahead past blank lines — stay in the list if next non-blank is a numbered item
           let peek = i + 1;
-          while (peek < lines.length && lines[peek].trim() === '') peek++;
+          while (peek < lines.length && lines[peek].trim() === '') {
+            peek++;
+          }
           if (peek < lines.length && NUMBERED.test(lines[peek].trim())) {
             i++; // consume the blank line and continue
           } else {
